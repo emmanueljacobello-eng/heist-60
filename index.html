@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Braquage 60</title>
+<style>
+body {
+ background: #101820;
+ color: white;
+ font-family: Arial, sans-serif;
+ text-align: center;
+ margin: 12px;
+}
+h1 { color: #ffc857; }
+canvas {
+ background: #253442;
+ width: 100%;
+ max-width: 480px;
+ border: 2px solid #ffc857;
+ touch-action: none;
+}
+button {
+ background: #ffc857;
+ border: 0;
+ padding: 14px;
+ border-radius: 8px;
+ margin: 5px;
+ font-weight: bold;
+}
+</style>
+</head>
+<body>
+<h1>BRAQUAGE 60</h1>
+<p id="info">Niveau 1 | Temps : 60 s</p>
+<canvas id="game" width="360" height="400"></canvas>
+<p id="message">Trace ton parcours en touchant le terrain, puis reviens à la sortie.</p>
+<button onclick="start()">LANCER</button>
+<button onclick="reset()">RECOMMENCER</button>
+<script>
+const c = document.getElementById('game');
+const g = c.getContext('2d');
+let player, items, route, running, time, timer;
+function reset(){
+ clearInterval(timer);
+ player = {x:180,y:365};
+ items = [
+ {x:75,y:85,taken:false},
+ {x:285,y:85,taken:false},
+ {x:180,y:210,taken:false}
+ ];
+ route = [];
+ running = false;
+ time = 60;
+ update();
+ document.getElementById('message').textContent =
+ "Planifie ton parcours et reviens à la sortie verte.";
+}
+function update(){
+ document.getElementById('info').textContent =
+ "Niveau 1 | Temps : "+time+" s | Butin : "+
+ items.filter(i=>i.taken).length+"/3";
+}
+c.addEventListener('pointerdown',e=>{
+ if(running)return;
+ let r=c.getBoundingClientRect();
+ route.push({
+ x:(e.clientX-r.left)*360/r.width,
+ y:(e.clientY-r.top)*400/r.height
+ });
+});
+function start(){
+ if(running || time===0 || !route.length)return;
+ running=true;
+ timer=setInterval(()=>{
+ time--;
+ update();
+ if(time<=0)finish(false);
+ },1000);
+ document.getElementById('message').textContent="Mission en cours !";
+}
+function finish(win){
+ running=false;
+ route=[];
+ clearInterval(timer);
+ document.getElementById('message').textContent =
+ win?"MISSION RÉUSSIE !":"MISSION ÉCHOUÉE ! Recommence.";
+}
+function draw(){
+ g.fillStyle="#253442";
+ g.fillRect(0,0,360,400);
+ g.fillStyle="#455765";
+ g.fillRect(15,15,155,135);
+ g.fillRect(190,15,155,135);
+ g.fillRect(15,170,330,140);
+ g.strokeStyle="#94a3b8";
+ g.strokeRect(15,15,155,135);
+ g.strokeRect(190,15,155,135);
+ g.strokeRect(15,170,330,140);
+ g.fillStyle="#22c55e";
+ g.fillRect(145,345,70,45);
+ g.fillStyle="white";
+ g.font="12px Arial";
+ g.fillText("SORTIE",158,385);
+ g.setLineDash([5,5]);
+ g.strokeStyle="#ffc857";
+ g.beginPath();
+ g.moveTo(player.x,player.y);
+ route.forEach(p=>g.lineTo(p.x,p.y));
+ g.stroke();
+ g.setLineDash([]);
+ items.forEach(i=>{
+ if(!i.taken){
+ g.fillStyle="#ffc857";
+ g.fillRect(i.x-10,i.y-8,20,16);
+ g.fillStyle="#101820";
+ g.fillText("$",i.x-3,i.y+4);
+ }
+ });
+ if(running){
+ if(route.length){
+ let p=route[0];
+ let dx=p.x-player.x;
+ let dy=p.y-player.y;
+ let d=Math.hypot(dx,dy);
+ if(d<2){
+ route.shift();
+ }else{
+ player.x+=dx/d*2;
+ player.y+=dy/d*2;
+ }
+ }
+ items.forEach(i=>{
+ if(Math.hypot(i.x-player.x,i.y-player.y)<20)
+ i.taken=true;
+ });
+ update();
+ if(items.every(i=>i.taken)&&
+ Math.hypot(player.x-180,player.y-365)<22)
+ finish(true);
+ else if(!route.length)finish(false);
+ }
+ g.fillStyle="#111827";
+ g.fillRect(player.x-9,player.y-7,18,20);
+ g.fillStyle="#e5b48c";
+ g.beginPath();
+ g.arc(player.x,player.y-9,8,0,Math.PI*2);
+ g.fill();
+ requestAnimationFrame(draw);
+}
+reset();
+draw();
+</script>
+</body>
+</html>
